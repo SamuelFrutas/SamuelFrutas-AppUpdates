@@ -1002,16 +1002,30 @@ function createBackup() {
 }
 window.onNativeBackupSaved = (ok) => toast(ok ? "Backup salvo" : "O backup não foi salvo");
 async function restoreBackup(file) {
+  let text = null;
+  try {
+    text = await file.text();
+  } catch (_) {}
+  readBackupText(text, file.name);
+}
+window.onNativeBackupText = (text, name) => readBackupText(text, name);
+function readBackupText(text, name) {
   const isObject = (x) => x && typeof x === "object" && !Array.isArray(x);
+  // Diz o que aconteceu de verdade, para dar para resolver.
+  const refuse = (reason) => openSheet({ title: "Não deu para restaurar", body: `<p>${esc(reason)}</p>${name ? `<p class="muted email">Arquivo escolhido: ${esc(name)}</p>` : ""}`, foot: `<div class="sheet-foot"><button class="btn" type="button" data-close>Entendi</button></div>` });
+  if (text === null) return refuse("O celular não deixou ler esse arquivo. Salve ele na pasta Downloads e tente de novo.");
+  text = text.replace(/^\uFEFF/, "").trim();
+  if (!text) return refuse("Esse arquivo está vazio. Se ele está no Drive, baixe para o celular antes.");
   let data;
   try {
-    data = JSON.parse(await file.text());
+    data = JSON.parse(text);
   } catch (_) {
-    return toast("Este arquivo não é um backup do Rotina Certa");
+    return refuse("Esse arquivo não é um backup, ou foi salvo pela metade.");
   }
+  if (!isObject(data) || data.app !== "Rotina Certa") return refuse("Esse arquivo é de outro programa. O backup do Rotina Certa termina em .json e tem suas tarefas dentro.");
   // Tarefas faladas podem não ter data, então só o nome é obrigatório.
-  if (!isObject(data) || data.app !== "Rotina Certa" || !Array.isArray(data.tasks) || !Array.isArray(data.sessions) || data.tasks.some((t) => !isObject(t) || !t.name) || data.sessions.some((s) => !isObject(s) || !s.id || !Array.isArray(s.routines)))
-    return toast("Este arquivo não é um backup do Rotina Certa");
+  if (!Array.isArray(data.tasks) || !Array.isArray(data.sessions) || data.tasks.some((t) => !isObject(t) || !t.name) || data.sessions.some((s) => !isObject(s) || !s.id || !Array.isArray(s.routines)))
+    return refuse("O backup está com uma parte danificada.");
   if (Number(data.formatVersion || 1) > 3) return toast("Este backup é de uma versão mais nova. Atualize o aplicativo primeiro.");
   askConfirm("Restaurar este backup?", `O arquivo tem ${plural(data.tasks.length, "tarefa", "tarefas")} e ${plural((data.notes || []).length, "nota", "notas")}. Os dados atuais serão substituídos${cloudSync.info().email ? " em todos os aparelhos da conta" : ""}.`, "Restaurar", () => {
     loadFailed = false;
@@ -1078,7 +1092,7 @@ const actions = {
     toast("O alarme toca em 10 segundos");
   },
   backup: createBackup,
-  restore: () => $("backupFile").click(),
+  restore: () => (native?.openBackup ? native.openBackup() : $("backupFile").click()),
   "check-update": () => (native ? native.checkUpdate() : toast("Disponível no celular")),
   "install-update": () => native.installUpdate(),
 };
