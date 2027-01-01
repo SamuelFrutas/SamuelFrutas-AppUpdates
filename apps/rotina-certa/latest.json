@@ -1,7 +1,7 @@
 {
-  "versionCode": 1197,
-  "versionName": "2.0.197",
-  "apkUrl": "https://github.com/SamuelFrutas/SamuelFrutas-AppUpdates/releases/download/rotina-certa-v2.0.197/rotina-certa.apk",
-  "sha256": "b9c626cc03af8eb332456a372abc280b2d3d3a1325900bb7314fc4bc8f73c8db",
-  "releaseNotes": "Visual enxuto, nova tarefa e notas refeitas, alarmes confiáveis"
+  "versionCode": 1199,
+  "versionName": "2.0.199",
+  "apkUrl": "https://github.com/SamuelFrutas/SamuelFrutas-AppUpdates/releases/download/rotina-certa-v2.0.199/rotina-certa.apk",
+  "sha256": "c7bd3fd8e44743f0437efd973c2721452770aa6a352e5c2092dabe24e7071a6f",
+  "releaseNotes": "Conta com sincronização e versão para computador"
 }
