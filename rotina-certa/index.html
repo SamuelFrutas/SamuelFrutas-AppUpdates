@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com; object-src 'none'; base-uri 'none'">
+<title>Rotina Certa</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <main>
+    <header class="top">
+      <button class="icon-btn" id="backButton" type="button" aria-label="Voltar" hidden><i data-icon="left"></i></button>
+      <div class="top-text"><h1 id="title">Hoje</h1><p id="subtitle"></p></div>
+      <button class="icon-btn" id="sessionButton" type="button" aria-label="Opções da sessão" hidden><i data-icon="more"></i></button>
+      <button class="icon-btn" id="settingsButton" type="button" aria-label="Ajustes"><i data-icon="gear2"></i><span class="dot" id="updateBadge" hidden></span></button>
+    </header>
+    <section id="view"></section>
+  </main>
+</div>
+<button class="fab" id="fab" type="button"><i data-icon="plus"></i></button>
+<nav class="tabs" aria-label="Navegação principal">
+  <button data-view="today"><i data-icon="sun"></i>Hoje</button>
+  <button data-view="calendar"><i data-icon="calendar"></i>Calendário</button>
+  <button data-view="sessions"><i data-icon="grid"></i>Sessões</button>
+  <button data-view="notes"><i data-icon="note"></i>Notas</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="storage.js"></script>
+<script src="icons.js"></script>
+<script src="logic.js"></script>
+<script src="firebase-sdk.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
