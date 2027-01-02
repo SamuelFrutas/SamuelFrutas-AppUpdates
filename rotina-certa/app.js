@@ -45,6 +45,11 @@ const saveNotes = () => (store("rotina-certa-notes", notes), cloudSync.changed()
 const findSession = (id) => sessions.find((s) => sameId(s.id, id));
 const findTask = (id) => tasks.find((t) => sameId(t.id, id));
 const onVacation = (t) => !!findSession(t.sessionId)?.vacation;
+/* Passa as recorrentes esquecidas para a data atual. Espera se houver uma janela aberta, que pode estar editando uma delas. */
+function rollTasks() {
+  if (loadFailed || overlays.length) return false;
+  return tasks.filter((t) => !onVacation(t) && rollForward(t)).length > 0;
+}
 const byDate = (a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")) || String(a.time || "99").localeCompare(String(b.time || "99"));
 const newId = (prefix) => prefix + Date.now() + Math.random().toString(36).slice(2, 6);
 function ensureRoutine(sessionName, routineName, icons) {
@@ -169,7 +174,7 @@ const placeText = (t) => [findSession(t.sessionId)?.name, t.routine].filter((x, 
 const smallIcon = (icon, label) => `<span class="mini" role="img" aria-label="${esc(label)}">${visualIcon(icon)}</span>`;
 /* A linha mostra só o nome e a hora. O resto aparece ao tocar na tarefa. */
 function taskRow(t, { showDate = false } = {}) {
-  const late = isTaskOverdue(t),
+  const late = isTaskOverdue(t) && !onVacation(t),
     when = [];
   if (t.done && t.completedAt) when.push("Feita às " + localTimeString(new Date(t.completedAt)));
   else {
@@ -207,6 +212,7 @@ const views = {
     return `${total ? `<div class="progress" role="img" aria-label="${done.length} de ${total} feitas"><span class="bar"><i style="width:${(done.length / total) * 100}%"></i></span><b>${done.length} de ${total}</b></div>` : ""}
       ${["available", "ready"].includes(update.state) ? `<button class="banner" type="button" data-act="view" data-view-name="settings">${visualIcon("download")}<b>Nova versão disponível</b>${visualIcon("right")}</button>` : ""}
       ${problem ? `<button class="banner warn" type="button" data-act="view" data-view-name="settings">${visualIcon("bell")}<b>${problem}</b>${visualIcon("right")}</button>` : ""}
+      ${sessions.filter((s) => s.vacation).map((s) => `<button class="banner warn" type="button" data-act="open-session" data-id="${esc(s.id)}">${visualIcon("beach")}<b>${esc(s.name)} em férias</b>${visualIcon("right")}</button>`).join("")}
       ${group("Atrasadas", late.slice(0, 3), { late: true, showDate: true, link: late.length > 3 ? `<button class="link" type="button" data-act="view" data-view-name="overdue">Ver todas (${late.length})</button>` : "" })}
       ${late.length ? group("Para hoje", pending) : pending.length ? taskCard(pending) : ""}
       ${late.length || pending.length ? "" : done.length ? empty("check", "Tudo feito por hoje", "") : empty("sun", "Nada para hoje", "Toque em + para criar uma tarefa.")}
@@ -235,8 +241,9 @@ const views = {
       items = {};
     const add = (date, t) => (items[date] = items[date] || []).push(t);
     tasks.forEach((t) => {
-      if (t.date >= first && t.date <= last) add(t.date, t);
-      if (!onVacation(t)) projectedDates(t, first, last).forEach((date) => add(date, { ...t, ...(t.seriesTemplate || {}), date, projected: true }));
+      const paused = onVacation(t);
+      if (t.date >= first && t.date <= last && (t.done || !paused)) add(t.date, t);
+      if (!paused) projectedDates(t, first, last).forEach((date) => add(date, { ...t, ...(t.seriesTemplate || {}), date, projected: true }));
     });
     const today = localDateString();
     let cells = "<span></span>".repeat(month.getDay());
@@ -1037,6 +1044,7 @@ function readBackupText(text, name) {
     store("rotina-certa-alarm-prefs", alarmPrefs);
     if (data.theme) applyTheme(data.theme === "dark", true);
     if (data.nativeSounds) native?.restoreSoundBackup?.(JSON.stringify(data.nativeSounds));
+    tasks.filter((t) => !onVacation(t)).forEach((t) => rollForward(t));
     persistAppData();
     setView("today");
     toast("Backup restaurado");
@@ -1073,6 +1081,10 @@ const actions = {
   vacation: () => {
     const s = findSession(selectedSessionId);
     s.vacation = !s.vacation;
+    if (!s.vacation) {
+      tasks.filter((t) => sameId(t.sessionId, s.id)).forEach((t) => rollForward(t, new Date(), true));
+      toast("Férias encerradas. As tarefas e os alarmes voltaram.");
+    }
     commit();
   },
   "pick-day": (id) => ((selectedDate = id), render()),
@@ -1126,12 +1138,14 @@ $("sessionButton").onclick = () => sessionMenu(findSession(selectedSessionId));
 $("fab").onclick = () => (current === "sessions" ? newSession() : current === "notes" ? openNote() : openTaskForm({ date: current === "calendar" ? selectedDate : null }));
 
 applyTheme(localStorage.getItem("rotina-certa-theme") === "dark");
-syncAlarms();
+if (rollTasks()) persistAppData();
+else syncAlarms();
 render();
 if (loadFailed) warnLoadFailed();
 cloudSync.start();
 window.RotinaCertaReload = cloudSync.reload;
 // Atualiza atrasos e a virada do dia sem atrapalhar quem está preenchendo algo.
 setInterval(() => {
+  if (rollTasks()) persistAppData();
   if (!document.hidden && !overlays.length && ["today", "overdue"].includes(current)) render();
 }, 30000);

@@ -77,6 +77,12 @@ const cloudSync = (() => {
     Object.keys(list[i]).forEach((k) => k in value || delete list[i][k]);
     Object.assign(list[i], value);
   }
+  /* Passar sozinha para a data atual não é uma edição da pessoa: não pode desfazer uma exclusão feita em outro aparelho. */
+  function onlyRolled(mine, base) {
+    if (!mine || !base || mine === base) return false;
+    const task = JSON.parse(base);
+    return rollForward(task) && canon(task) === mine;
+  }
   function refresh() {
     syncAlarms();
     if (document.activeElement?.id !== "noteSearch") render();
@@ -101,7 +107,7 @@ const cloudSync = (() => {
         remote = json ?? null;
       if (remote !== base) {
         if (!(sending.has(key) && sending.get(key) === remote)) {
-          const merged = mergeItem(mine, base, remote);
+          const merged = mergeItem(onlyRolled(mine, base) ? base : mine, base, remote);
           if (merged !== mine) {
             apply(key, merged);
             changed = true;
@@ -113,7 +119,8 @@ const cloudSync = (() => {
     }
     const first = synced && !ready;
     if (synced) ready = true;
-    if (changes.length || first) saveLocal();
+    if (rollTasks()) changed = true;
+    if (changes.length || first || changed) saveLocal();
     if (changed) refresh();
     else if (first) status();
     if (first) push();
@@ -225,6 +232,7 @@ const cloudSync = (() => {
         fresh.forEach((x) => apply(kind + "/" + x.id, JSON.stringify(x)));
       }
       loadMeta();
+      if (rollTasks()) persistAppData();
       refresh();
     },
     async run(action, ...args) {

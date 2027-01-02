@@ -121,6 +121,27 @@ function nextUpcomingDate(task, now = new Date()) {
   }
   return date;
 }
+/* Tarefa recorrente esquecida: continua atrasada até chegar a próxima vez dela, e aí passa para essa data.
+   resumed (volta das férias): vai direto para a próxima data que ainda não passou.
+   Não conta como feita. Devolve true se mudou a data. */
+function rollForward(task, now = new Date(), resumed = false) {
+  if (!hasRepeat(task) || !isTaskOverdue(task, now)) return false;
+  const today = localDateString(now),
+    anchor = task.recurrenceAnchorDate || task.date;
+  let target = null;
+  if (resumed) target = nextUpcomingDate(task, now);
+  else {
+    let date = task.nextOccurrenceDateOverride || nextTaskOccurrenceDate(task.repeat, task.date, anchor);
+    for (let i = 0; date && date <= today && i < 20000; i++) {
+      if (date > task.date) target = date;
+      date = nextTaskOccurrenceDate(task.repeat, date, anchor);
+    }
+  }
+  if (!target) return false;
+  // Uma edição feita só naquela data não vale para a próxima.
+  Object.assign(task, task.seriesTemplate || {}, { date: target, recurrenceAnchorDate: anchor, nextOccurrenceDateOverride: null, seriesTemplate: null });
+  return true;
+}
 function repeatCountLimit(repeat) {
   const m = String(repeat || "").match(/por\s+(\d+)\s+ocorrências/i);
   return m ? Number(m[1]) : null;
@@ -323,7 +344,7 @@ function parseSpokenTask(spoken, now = new Date()) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    localDateString, shiftDateByDays, isTaskOverdue, nextTaskOccurrenceDate, nextUpcomingDate, completeTaskOccurrence, undoTaskCompletion,
+    localDateString, shiftDateByDays, isTaskOverdue, nextTaskOccurrenceDate, nextUpcomingDate, rollForward, completeTaskOccurrence, undoTaskCompletion,
     skipTaskOccurrence, endTaskSeries, applyTaskEdit, projectedDates, parseRepeat, buildRepeat, describeRepeat, parseSpokenTask,
   };
 }
