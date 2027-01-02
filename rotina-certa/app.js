@@ -275,6 +275,7 @@ const views = {
     const s = findSession(selectedSessionId),
       mine = tasks.filter((t) => !t.done && sameId(t.sessionId, s.id)).sort(byDate);
     return `${s.vacation ? `<button class="banner warn" type="button" data-act="vacation">${visualIcon("beach")}<b>Em férias: tarefas e alarmes pausados</b><span>Retomar</span></button>` : ""}
+      <button class="btn soft wide top-action" type="button" data-act="new-routine">${visualIcon("plus")}Nova rotina</button>
       ${s.routines
         .map((r) => {
           const list = mine.filter((t) => sameId(t.routineId, r.id));
@@ -282,8 +283,7 @@ const views = {
           ${list.length ? taskCard(list, { showDate: true }) : `<p class="muted none">${esc(r.description || "Nenhuma tarefa aberta.")}</p>`}</section>`;
         })
         .join("")}
-      ${s.routines.length ? "" : empty("calendar", "Nenhuma rotina ainda", "Uma rotina agrupa as tarefas desta sessão.")}
-      <button class="btn soft wide" type="button" data-act="new-routine">${visualIcon("plus")}Nova rotina</button>`;
+      ${s.routines.length ? "" : empty("calendar", "Nenhuma rotina ainda", "Uma rotina agrupa as tarefas desta sessão.")}`;
   },
   notes() {
     if (!notes.length) return empty("note", "Nenhuma nota ainda", "Toque em + para escrever a primeira.");
@@ -629,7 +629,18 @@ const newSession = () =>
       setView("session", session.id);
     },
   });
-const newRoutine = (session) => openEntityForm({ kind: "rotina", title: "Nova rotina", icon: "calendar", save: (data) => session.routines.push({ id: newId("r"), ...data }) });
+const newRoutine = (session) =>
+  openEntityForm({
+    kind: "rotina",
+    title: "Nova rotina",
+    icon: "calendar",
+    save(data) {
+      const id = newId("r");
+      session.routines.push({ id, ...data });
+      // Ela entra no fim da lista: leva a tela até ela.
+      setTimeout(() => document.querySelector(`[data-act="routine-menu"][data-id="${id}"]`)?.scrollIntoView({ block: "center" }));
+    },
+  });
 function sessionMenu(s) {
   openMenu(s.name, [
     { icon: "beach", label: s.vacation ? "Sair das férias" : "Entrar em férias", detail: s.vacation ? "Volta a mostrar as tarefas e tocar os alarmes" : "Pausa as tarefas e os alarmes", run: actions.vacation },
