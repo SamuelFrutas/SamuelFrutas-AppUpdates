@@ -1,7 +1,7 @@
 {
-  "versionCode": 1201,
-  "versionName": "2.0.201",
-  "apkUrl": "https://github.com/SamuelFrutas/SamuelFrutas-AppUpdates/releases/download/rotina-certa-v2.0.201/rotina-certa.apk",
-  "sha256": "bb99d5b4c8516173c241994ec7284e28e1e4e9a2d640222678d812acb44ad52b",
-  "releaseNotes": "Corrige a volta das férias e as repetições atrasadas"
+  "versionCode": 1202,
+  "versionName": "2.0.202",
+  "apkUrl": "https://github.com/SamuelFrutas/SamuelFrutas-AppUpdates/releases/download/rotina-certa-v2.0.202/rotina-certa.apk",
+  "sha256": "1c12ef637b6e83dee2985e6ff485e38899dd0fed1a50377af18ba072985e1593",
+  "releaseNotes": "Volta das férias corrigida e botão Nova rotina no topo"
 }
